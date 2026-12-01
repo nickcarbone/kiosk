@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<meta name="theme-color" content="#12100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kiosk · The world's front pages</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312100e'/%3E%3Crect x='17' y='12' width='30' height='40' rx='2' fill='%23efe7d6'/%3E%3Crect x='21' y='17' width='22' height='5' fill='%2312100e'/%3E%3Crect x='21' y='26' width='10' height='14' fill='%23a8323a'/%3E%3Crect x='33' y='26' width='10' height='2' fill='%2312100e'/%3E%3Crect x='33' y='30' width='10' height='2' fill='%2312100e'/%3E%3Crect x='33' y='34' width='10' height='2' fill='%2312100e'/%3E%3Crect x='21' y='43' width='22' height='2' fill='%2312100e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12100e; --ink2:#1b1815; --ink3:#26221d; --line:#3a342c;
+  --paper:#efe7d6; --paper2:#cfc5b1; --mute:#948a78;
+  --brass:#c9a45c; --ox:#a8323a;
+  --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;
+  --display:"Playfair Display","Didot","Bodoni 72",Georgia,serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --top:52px; --cap:104px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--paper);overscroll-behavior:none}
+body{font-family:var(--serif);-webkit-font-smoothing:antialiased;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- masthead ---------- */
+header{position:fixed;inset:0 0 auto 0;height:calc(var(--top) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) 16px 0;display:flex;align-items:center;gap:14px;z-index:20;
+  background:linear-gradient(var(--ink) 70%,rgba(18,16,14,0));}
+.mark{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.32em;line-height:1;padding-left:.32em}
+.mark small{display:block;font-family:var(--sans);font-weight:500;font-size:9px;letter-spacing:.28em;color:var(--mute);margin-top:4px;padding-left:2px}
+.date{margin-left:auto;font-family:var(--sans);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper2);text-align:right}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);flex:none}
+.iconbtn:active{background:var(--ink3)}
+.iconbtn svg{width:18px;height:18px;stroke:var(--paper);fill:none;stroke-width:1.6}
+
+/* ---------- rack (carousel) ---------- */
+#rack{position:fixed;left:0;right:0;top:calc(var(--top) + env(safe-area-inset-top));
+  bottom:calc(var(--cap) + env(safe-area-inset-bottom));
+  display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#rack::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;
+  display:flex;align-items:center;justify-content:center;padding:6px 14px 10px;position:relative}
+.sheet{position:relative;max-width:100%;max-height:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.sheet img{max-width:100%;max-height:100%;object-fit:contain;display:block;background:var(--paper);
+  box-shadow:0 1px 0 rgba(255,255,255,.04),0 18px 40px -12px rgba(0,0,0,.8),0 2px 6px rgba(0,0,0,.5);
+  opacity:0;transition:opacity .45s ease}
+.sheet img.on{opacity:1}
+.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;color:var(--mute);font-family:var(--sans);font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:30px}
+.placeholder .n{font-family:var(--display);font-style:italic;font-size:30px;letter-spacing:0;text-transform:none;color:var(--paper2)}
+.spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--brass);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+
+/* tap zones */
+.zone{position:fixed;top:calc(var(--top) + env(safe-area-inset-top) + 40px);bottom:calc(var(--cap) + 40px);width:16%;z-index:5}
+.zone.l{left:0}.zone.r{right:0}
+
+/* ---------- caption ---------- */
+#cap{position:fixed;left:0;right:0;bottom:0;height:calc(var(--cap) + env(safe-area-inset-bottom));
+  padding:10px 18px env(safe-area-inset-bottom);border-top:1px solid var(--line);background:var(--ink2);z-index:10;
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto;column-gap:14px;row-gap:3px;align-content:center}
+#cap .kicker{grid-column:1/-1;font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);
+  display:flex;gap:10px;align-items:center;white-space:nowrap;overflow:hidden}
+#cap .kicker .dot{width:4px;height:4px;border-radius:50%;background:var(--line)}
+#cap .kicker .ed{color:var(--paper2)}
+#cap .kicker .ed.old{color:var(--ox)}
+#cap h1{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.1;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cap .count{grid-row:2;grid-column:2;align-self:end;font-family:var(--sans);font-size:12px;color:var(--mute);letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#cap p{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--paper2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cap p em{color:var(--mute);font-style:normal;font-family:var(--sans);font-size:11px;letter-spacing:.06em}
+.progress{position:absolute;left:0;top:-1px;height:1px;background:var(--brass);transition:width .3s ease}
+
+/* ---------- reader (zoom) ---------- */
+#reader{position:fixed;inset:0;background:#0a0908;z-index:40;display:none}
+#reader.open{display:block}
+#rscroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+#rimg{display:block;margin:0 auto;background:var(--paper);transform-origin:0 0}
+#rbar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;
+  background:rgba(27,24,21,.92);border:1px solid var(--line);border-radius:999px;padding:6px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#rbar button{min-width:44px;height:40px;border-radius:999px;font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.06em;padding:0 12px}
+#rbar button:active{background:var(--ink3)}
+#rbar .lvl{color:var(--brass);font-variant-numeric:tabular-nums;display:grid;place-items:center;min-width:54px;font-family:var(--sans);font-size:12px}
+#rtitle{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#rtitle span{font-family:var(--display);font-size:17px;background:rgba(18,16,14,.85);padding:6px 12px;border-radius:999px;border:1px solid var(--line)}
+#rtitle .iconbtn{pointer-events:auto;background:rgba(18,16,14,.85)}
+
+/* ---------- index ---------- */
+#index{position:fixed;inset:0;background:var(--ink);z-index:30;display:none;flex-direction:column}
+#index.open{display:flex}
+.ihead{padding:calc(14px + env(safe-area-inset-top)) 18px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.ihead h2{font-family:var(--display);font-weight:600;font-size:26px}
+.ihead h2 small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);margin-top:3px;font-weight:500}
+.ihead .iconbtn{margin-left:auto}
+.chips{display:flex;gap:8px;padding:12px 18px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.08em;padding:9px 14px;border-radius:999px;border:1px solid var(--line);color:var(--paper2)}
+.chip.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.grid{flex:1;overflow-y:auto;padding:6px 14px calc(30px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.region{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--brass);
+  margin:20px 4px 10px;display:flex;align-items:center;gap:10px}
+.region::after{content:"";flex:1;height:1px;background:var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+.tile{text-align:left;display:flex;flex-direction:column;gap:7px}
+.tile .th{aspect-ratio:3/4;background:var(--ink3);border-radius:2px;overflow:hidden;position:relative;box-shadow:0 8px 18px -10px #000}
+.tile .th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;opacity:0;transition:opacity .3s}
+.tile .th img.on{opacity:1}
+.tile.cur .th{outline:2px solid var(--brass);outline-offset:3px}
+.tile b{font-family:var(--display);font-weight:600;font-size:15px;line-height:1.15}
+.tile i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:-4px}
+
+/* ---------- about ---------- */
+#about{position:fixed;inset:0;z-index:50;background:rgba(10,9,8,.78);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#about.open{display:flex}
+#about .card{background:var(--ink2);border:1px solid var(--line);border-radius:18px 18px 0 0;max-width:640px;width:100%;padding:24px 22px calc(26px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+#about h3{font-family:var(--display);font-size:24px;font-weight:600;margin-bottom:10px}
+#about p{font-size:15.5px;line-height:1.55;color:var(--paper2);margin-bottom:12px;user-select:text;-webkit-user-select:text}
+#about .k{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);margin:16px 0 6px}
+#about button.close{margin-top:8px;font-family:var(--sans);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:12px 18px;width:100%}
+
+/* hint */
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;pointer-events:none;
+  font-family:var(--sans);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--paper);
+  background:rgba(18,16,14,.86);border:1px solid var(--line);border-radius:999px;padding:12px 18px;opacity:0;transition:opacity .6s}
+#hint.show{opacity:1}
+
+@media (min-aspect-ratio:1/1){ /* landscape: caption to the side */
+  :root{--cap:0px}
+  #rack{bottom:0;right:300px}
+  #cap{left:auto;right:0;top:calc(var(--top) + env(safe-area-inset-top));width:300px;height:auto;border-top:0;border-left:1px solid var(--line);
+    grid-template-rows:auto auto auto 1fr;align-content:start;padding:22px 20px}
+  #cap h1{white-space:normal;font-size:28px}
+  #cap p{white-space:normal}
+  #cap .count{grid-row:auto;grid-column:1/-1;margin-top:10px}
+  .zone{bottom:40px}.zone.r{right:300px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mark">KIOSK<small>THE WORLD'S FRONT PAGES</small></div>
+  <div class="date" id="today"></div>
+  <button class="iconbtn" id="infoBtn" aria-label="About">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+  </button>
+  <button class="iconbtn" id="indexBtn" aria-label="All papers">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="7.5"/><rect x="13.5" y="4" width="6.5" height="7.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/></svg>
+  </button>
+</header>
+
+<main id="rack" aria-live="polite"></main>
+<div class="zone l" id="zl"></div><div class="zone r" id="zr"></div>
+
+<footer id="cap">
+  <div class="progress" id="prog"></div>
+  <div class="kicker"><span id="cRegion"></span><span class="dot"></span><span id="cClock"></span><span class="dot"></span><span class="ed" id="cEd"></span></div>
+  <h1 id="cName"></h1>
+  <div class="count" id="cCount"></div>
+  <p id="cDesc"></p>
+</footer>
+
+<div id="hint">Swipe to turn · tap to read</div>
+
+<section id="reader" aria-modal="true">
+  <div id="rscroll"><img id="rimg" alt=""></div>
+  <div id="rtitle"><span id="rname"></span>
+    <button class="iconbtn" id="rclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="rbar">
+    <button id="rminus" aria-label="Zoom out">−</button>
+    <div class="lvl" id="rlvl">100%</div>
+    <button id="rplus" aria-label="Zoom in">+</button>
+    <button id="rfit">Fit</button>
+  </div>
+</section>
+
+<section id="index">
+  <div class="ihead"><h2>The rack<small id="idxSub"></small></h2>
+    <button class="iconbtn" id="idxClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="about">
+  <div class="card">
+    <h3>About Kiosk</h3>
+    <p>One newspaper of record per country, displayed live from the sites that publish the images. Nothing is copied or stored here; each front page loads straight from its source, and the newest available edition is shown.</p>
+    <div class="k">How to use it</div>
+    <p>Swipe, or tap the left and right edges, to turn the page. Tap a front page to read it up close; double-tap or use + and − to zoom, and drag to move around. The grid button opens the whole rack. Arrow keys work on a keyboard.</p>
+    <div class="k">Editions</div>
+    <p>Each paper is looked up by its own local date first, so European and Asian papers often show tomorrow's edition by your evening. If a paper hasn't posted yet, the most recent edition from the past three days appears and is marked in red.</p>
+    <div class="k">Sources</div>
+    <p>Front pages via the Freedom Forum's Today's Front Pages and Kiosko.net, with The New York Times' own front-page scan as a last resort. Copyright in every front page belongs to its publisher.</p>
+    <button class="close" id="aboutClose">Close</button>
+  </div>
+</section>
+
+<script>
+/* ------------------------------------------------------------------
+   PAPERS — one per country. src: ordered list of sources.
+   ff:<code>       Freedom Forum  (large ≈1540px wide)
+   ky:<cc>/<slug>  Kiosko         (750px wide)
+   nyt             nytimes.com own scan (small)
+------------------------------------------------------------------- */
+const PAPERS = [
+ // Europe
+ {n:"The Daily Telegraph",c:"United Kingdom",city:"London",tz:"Europe/London",r:"Europe",y:1855,lang:"English",
+  d:"Britain's broadsheet of the centre-right, long nicknamed the Torygraph.",src:["ky:uk/daily_telegraph"]},
+ {n:"The Irish Times",c:"Ireland",city:"Dublin",tz:"Europe/Dublin",r:"Europe",y:1859,lang:"English",
+  d:"Ireland's paper of record, owned by a trust since 1974.",src:["ff:irl_it","ky:ie/irish_times"]},
+ {n:"La Croix",c:"France",city:"Paris",tz:"Europe/Paris",r:"Europe",y:1880,lang:"French",
+  d:"Catholic-founded national daily known for measured, serious coverage.",src:["ky:fr/lacroix"]},
+ {n:"El País",c:"Spain",city:"Madrid",tz:"Europe/Madrid",r:"Europe",y:1976,lang:"Spanish",
+  d:"Founded months after Franco's death; Spain's most-read quality daily.",src:["ky:es/elpais"]},
+ {n:"Público",c:"Portugal",city:"Lisbon",tz:"Europe/Lisbon",r:"Europe",y:1990,lang:"Portuguese",
+  d:"Lisbon's reference daily, with a strong culture and design tradition.",src:["ky:pt/publico"]},
+ {n:"NRC",c:"Netherlands",city:"Amsterdam",tz:"Europe/Amsterdam",r:"Europe",y:1970,lang:"Dutch",
+  d:"Liberal evening-paper heritage; born of the NRC and Handelsblad merger.",src:["ky:nl/nrc"]},
+ {n:"De Morgen",c:"Belgium",city:"Brussels",tz:"Europe/Brussels",r:"Europe",y:1978,lang:"Dutch",
+  d:"Flemish progressive daily known for striking front pages.",src:["ff:bel_dm","ky:be/morgen"]},
+ {n:"Die Welt",c:"Germany",city:"Berlin",tz:"Europe/Berlin",r:"Europe",y:1946,lang:"German",
+  d:"National daily founded under British occupation, now Axel Springer's flagship.",src:["ky:de/die_welt"]},
+ {n:"Neue Zürcher Zeitung",c:"Switzerland",city:"Zürich",tz:"Europe/Zurich",r:"Europe",y:1780,lang:"German",
+  d:"One of the world's oldest papers still publishing; sober and authoritative.",src:["ky:ch/neue_zurcher_zeitung"]},
+ {n:"Corriere della Sera",c:"Italy",city:"Milan",tz:"Europe/Rome",r:"Europe",y:1876,lang:"Italian",
+  d:"Italy's paper of record, edited from Milan's Via Solferino.",src:["ky:it/corriere_della_sera"]},
+ {n:"Der Standard",c:"Austria",city:"Vienna",tz:"Europe/Vienna",r:"Europe",y:1988,lang:"German",
+  d:"Vienna's liberal daily, printed on its trademark salmon-pink paper.",src:["ff:aut_ds"]},
+ {n:"Politiken",c:"Denmark",city:"Copenhagen",tz:"Europe/Copenhagen",r:"Europe",y:1884,lang:"Danish",
+  d:"Copenhagen's social-liberal broadsheet and cultural heavyweight.",src:["ff:den_pol"]},
+ {n:"Dagens Nyheter",c:"Sweden",city:"Stockholm",tz:"Europe/Stockholm",r:"Europe",y:1864,lang:"Swedish",
+  d:"Sweden's largest morning paper, independent liberal.",src:["ff:swe_dn"]},
+ {n:"Večernji list",c:"Croatia",city:"Zagreb",tz:"Europe/Zagreb",r:"Europe",y:1959,lang:"Croatian",
+  d:"Zagreb's long-running national daily.",src:["ff:cro_vl","ky:hr/vecernji"]},
+ {n:"Hürriyet",c:"Türkiye",city:"Istanbul",tz:"Europe/Istanbul",r:"Europe",y:1948,lang:"Turkish",
+  d:"Istanbul's best-known mass-market daily, with its famous red masthead.",src:["ky:tr/hurriyet"]},
+ // Americas
+ {n:"The New York Times",c:"United States",city:"New York",tz:"America/New_York",r:"Americas",y:1851,lang:"English",
+  d:"America's paper of record — 'All the News That's Fit to Print.'",src:["ff:ny_nyt","ky:us/newyork_times","nyt"]},
+ {n:"The Globe and Mail",c:"Canada",city:"Toronto",tz:"America/Toronto",r:"Americas",y:1844,lang:"English",
+  d:"Canada's national newspaper, tracing back to George Brown's Globe.",src:["ff:can_tgam","ky:ca/ca_globe_mail"]},
+ {n:"El Universal",c:"Mexico",city:"Mexico City",tz:"America/Mexico_City",r:"Americas",y:1916,lang:"Spanish",
+  d:"Founded during the Revolution; one of Mexico City's great dailies.",src:["ky:mx/mx_universal"]},
+ {n:"El Espectador",c:"Colombia",city:"Bogotá",tz:"America/Bogota",r:"Americas",y:1887,lang:"Spanish",
+  d:"Colombia's oldest newspaper, founded in Medellín.",src:["ky:co/co_espectador"]},
+ {n:"El Comercio",c:"Peru",city:"Lima",tz:"America/Lima",r:"Americas",y:1839,lang:"Spanish",
+  d:"Lima's paper of record and one of the oldest in Spanish.",src:["ky:pe/pe_comercio"]},
+ {n:"Folha de S.Paulo",c:"Brazil",city:"São Paulo",tz:"America/Sao_Paulo",r:"Americas",y:1921,lang:"Portuguese",
+  d:"Brazil's most influential daily, known for its ombudsman tradition.",src:["ff:bra_fdsp","ky:br/br_folha_spaulo"]},
+ {n:"El Mercurio",c:"Chile",city:"Santiago",tz:"America/Santiago",r:"Americas",y:1900,lang:"Spanish",
+  d:"Santiago's conservative paper of record; its Valparaíso parent dates to 1827.",src:["ff:chil_em","ky:cl/cl_mercurio"]},
+ {n:"La Nación",c:"Argentina",city:"Buenos Aires",tz:"America/Argentina/Buenos_Aires",r:"Americas",y:1870,lang:"Spanish",
+  d:"Founded by President Bartolomé Mitre; Argentina's traditional broadsheet.",src:["ky:ar/nacion"]},
+ // Middle East & Asia
+ {n:"Haaretz",c:"Israel",city:"Tel Aviv",tz:"Asia/Jerusalem",r:"Middle East & Asia",y:1918,lang:"Hebrew",
+  d:"Israel's oldest daily, liberal and intellectually minded.",src:["ff:isr_hahe"]},
+ {n:"The National",c:"United Arab Emirates",city:"Abu Dhabi",tz:"Asia/Dubai",r:"Middle East & Asia",y:2008,lang:"English",
+  d:"Abu Dhabi's English-language daily.",src:["ff:uae_tn"]},
+ {n:"Dawn",c:"Pakistan",city:"Karachi",tz:"Asia/Karachi",r:"Middle East & Asia",y:1941,lang:"English",
+  d:"Founded by Muhammad Ali Jinnah; Pakistan's leading English daily.",src:["ff:pak_dawn"]},
+ {n:"The New Indian Express",c:"India",city:"Chennai",tz:"Asia/Kolkata",r:"Middle East & Asia",y:1932,lang:"English",
+  d:"South India's Express group daily, with deep roots in the independence era.",src:["ff:ind_nie","ky:in/new_indian_express"]},
+ {n:"Lianhe Zaobao",c:"Singapore",city:"Singapore",tz:"Asia/Singapore",r:"Middle East & Asia",y:1983,lang:"Chinese",
+  d:"Singapore's Chinese-language daily of record.",src:["ff:sing_lz"]},
+ {n:"People's Daily",c:"China",city:"Beijing",tz:"Asia/Shanghai",r:"Middle East & Asia",y:1948,lang:"Chinese",
+  d:"Official newspaper of the Chinese Communist Party's Central Committee.",src:["ff:chi_pd"]},
+ {n:"The Chosun Ilbo",c:"South Korea",city:"Seoul",tz:"Asia/Seoul",r:"Middle East & Asia",y:1920,lang:"Korean",
+  d:"South Korea's largest-circulation conservative daily.",src:["ff:skor_ci"]},
+ // Africa & Oceania
+ {n:"Business Day",c:"South Africa",city:"Johannesburg",tz:"Africa/Johannesburg",r:"Africa & Oceania",y:1985,lang:"English",
+  d:"Johannesburg's national business daily.",src:["ky:za/business_day"]},
+ {n:"The Canberra Times",c:"Australia",city:"Canberra",tz:"Australia/Sydney",r:"Africa & Oceania",y:1926,lang:"English",
+  d:"The capital's paper, born a year before Parliament moved to Canberra.",src:["ky:au/canberra_times"]},
+];
+const REGIONS=["Europe","Americas","Middle East & Asia","Africa & Oceania"];
+const DAYS_BACK=3;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('kiosk.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem('kiosk.'+k,JSON.stringify(v))}catch(e){}}};
+function ymdIn(tz,offsetDays=0){
+  const d=new Date(Date.now()-offsetDays*864e5);
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+  const g=t=>p.find(x=>x.type===t).value; return {y:g('year'),m:g('month'),d:g('day')};
+}
+function srcURL(s,dt,size){
+  const {y,m,d}=dt;
+  if(s.startsWith('ff:')) return `https://d2dr22b2lm4tvw.cloudfront.net/${s.slice(3)}/${y}-${m}-${d}/front-page-${size==='thumb'?'small':'large'}.jpg`;
+  if(s.startsWith('ky:')) return `https://img.kiosko.net/${y}/${m}/${d}/${s.slice(3)}.${size==='thumb'?200:750}.jpg`;
+  if(s==='nyt') return `https://static01.nyt.com/images/${y}/${m}/${d}/nytfrontpage/scan.jpg`;
+}
+function srcName(s){return s.startsWith('ff:')?'Freedom Forum':s.startsWith('ky:')?'Kiosko':'nytimes.com'}
+/* candidates: newest date first; within a date, sources in priority order */
+function candidates(p,size){
+  const out=[];
+  for(let back=0;back<=DAYS_BACK;back++){
+    const dt=ymdIn(p.tz,back);
+    for(const s of p.src) out.push({url:srcURL(s,dt,size),back,dt,s});
+  }
+  return out;
+}
+function loadBest(p,size,img,onDone){
+  const list=candidates(p,size); let i=0;
+  const tryNext=()=>{
+    if(i>=list.length){onDone(null);return}
+    const c=list[i++]; const probe=new Image();
+    probe.referrerPolicy='no-referrer-when-downgrade';
+    probe.onload=()=>{ if(probe.naturalWidth<60){tryNext();return}
+      img.src=c.url; img.onload=()=>img.classList.add('on'); if(img.complete) img.classList.add('on'); onDone(c); };
+    probe.onerror=tryNext; probe.src=c.url;
+  };
+  tryNext();
+}
+function localClock(tz){
+  return new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'numeric',minute:'2-digit',hour12:true}).format(new Date()).replace(' ','').toLowerCase();
+}
+function edLabel(c){
+  if(!c) return {t:'Not yet posted',old:true};
+  const dt=new Date(`${c.dt.y}-${c.dt.m}-${c.dt.d}T12:00:00Z`);
+  const day=dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+  return {t: c.back===0?`Today · ${day}`: c.back===1?`Yesterday · ${day}`:day, old:c.back>0};
+}
+
+/* ---------- build rack ---------- */
+const rack=$('#rack'); const found=new Array(PAPERS.length).fill(undefined);
+PAPERS.forEach((p,i)=>{
+  const s=document.createElement('section'); s.className='slide'; s.dataset.i=i;
+  s.innerHTML=`<div class="sheet"><div class="placeholder"><div class="spin"></div><div class="n">${p.n}</div>${p.city}</div><img alt="Front page of ${p.n}" draggable="false"></div>`;
+  rack.appendChild(s);
+});
+const slides=[...rack.children];
+function ensure(i){
+  if(i<0||i>=PAPERS.length||found[i]!==undefined) return;
+  found[i]=null;
+  const s=slides[i], img=s.querySelector('img'), ph=s.querySelector('.placeholder');
+  loadBest(PAPERS[i],'full',img,c=>{
+    found[i]=c||false;
+    if(c){ ph.remove(); }
+    else { ph.innerHTML=`<div class="n">${PAPERS[i].n}</div>No edition from the last ${DAYS_BACK+1} days yet.<br>Try again later.`; }
+    if(i===cur) caption();
+  });
+}
+
+/* ---------- navigation ---------- */
+let cur=Math.min(store.get('cur',0),PAPERS.length-1);
+function go(i,smooth=true){
+  i=Math.max(0,Math.min(PAPERS.length-1,i));
+  rack.scrollTo({left:i*rack.clientWidth,behavior:smooth?'smooth':'auto'});
+}
+function setCur(i){
+  if(i===cur && $('#cName').textContent) return;
+  cur=i; store.set('cur',i); caption();
+  ensure(i); ensure(i+1); ensure(i-1); ensure(i+2);
+}
+function caption(){
+  const p=PAPERS[cur], c=found[cur];
+  $('#cRegion').textContent=p.c;
+  $('#cClock').textContent=`${localClock(p.tz)} in ${p.city}`;
+  const e=edLabel(c===null||c===undefined?undefined:c);
+  const edEl=$('#cEd');
+  if(c===null||c===undefined){edEl.textContent='Fetching…';edEl.className='ed'}
+  else {edEl.textContent=e.t;edEl.className='ed'+(e.old?' old':'')}
+  $('#cName').textContent=p.n;
+  $('#cCount').textContent=`${cur+1} / ${PAPERS.length}`;
+  $('#cDesc').innerHTML=`${p.d} <em>· ${p.lang} · since ${p.y}${c?` · via ${srcName(c.s)}`:''}</em>`;
+  $('#prog').style.width=((cur+1)/PAPERS.length*100)+'%';
+}
+let raf;
+rack.addEventListener('scroll',()=>{
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>{
+    const i=Math.round(rack.scrollLeft/rack.clientWidth);
+    if(i!==cur) setCur(i);
+  });
+},{passive:true});
+window.addEventListener('resize',()=>go(cur,false));
+$('#zl').onclick=()=>go(cur-1);
+$('#zr').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if($('#reader').classList.contains('open')){ if(e.key==='Escape') closeReader(); return; }
+  if($('#index').classList.contains('open')){ if(e.key==='Escape') closeIndex(); return; }
+  if(e.key==='ArrowRight'||e.key===' ') {e.preventDefault();go(cur+1)}
+  if(e.key==='ArrowLeft') go(cur-1);
+  if(e.key==='Enter') openReader();
+});
+
+/* tap (not swipe) on a sheet opens the reader */
+let down=null;
+rack.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:Date.now()}});
+rack.addEventListener('pointerup',e=>{
+  if(!down) return; const dx=Math.abs(e.clientX-down.x), dy=Math.abs(e.clientY-down.y);
+  if(dx<8&&dy<8&&Date.now()-down.t<400&&e.target.tagName==='IMG') openReader();
+  down=null;
+});
+
+/* ---------- reader ---------- */
+const R={el:$('#reader'),sc:$('#rscroll'),img:$('#rimg'),z:1,base:1};
+function openReader(){
+  const c=found[cur]; if(!c) return;
+  const p=PAPERS[cur];
+  $('#rname').textContent=p.n;
+  R.img.onload=()=>{ fit(); };
+  R.img.src=slides[cur].querySelector('img').src;
+  R.el.classList.add('open');
+  if(R.img.complete) fit();
+}
+function closeReader(){R.el.classList.remove('open')}
+function fit(){ // base = width that fits screen width
+  R.base=R.sc.clientWidth; setZoom(1,true);
+}
+function setZoom(z,reset,cx,cy){
+  z=Math.max(1,Math.min(4,z));
+  const sc=R.sc, old=R.z;
+  cx=cx??sc.clientWidth/2; cy=cy??sc.clientHeight/2;
+  const fx=(sc.scrollLeft+cx)/(R.img.offsetWidth||1), fy=(sc.scrollTop+cy)/(R.img.offsetHeight||1);
+  R.z=z; R.img.style.width=(R.base*z)+'px';
+  $('#rlvl').textContent=Math.round(z*100)+'%';
+  if(reset){sc.scrollTo(0,0);return}
+  sc.scrollLeft=fx*R.img.offsetWidth-cx; sc.scrollTop=fy*R.img.offsetHeight-cy;
+}
+$('#rclose').onclick=closeReader;
+$('#rplus').onclick=()=>setZoom(R.z*1.5);
+$('#rminus').onclick=()=>setZoom(R.z/1.5);
+$('#rfit').onclick=()=>setZoom(1,true);
+let lastTap=0;
+R.img.addEventListener('pointerup',e=>{
+  const now=Date.now();
+  if(now-lastTap<300){ const r=R.sc.getBoundingClientRect(); setZoom(R.z>1.2?1:2.2,false,e.clientX-r.left,e.clientY-r.top); lastTap=0;}
+  else lastTap=now;
+});
+/* two-finger pinch inside the reader */
+const pts=new Map(); let pinch=null;
+R.sc.addEventListener('pointerdown',e=>{pts.set(e.pointerId,e); if(pts.size===2){const [a,b]=[...pts.values()];
+  pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:R.z,cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2}}});
+R.sc.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,e);
+  if(pinch&&pts.size===2){const [a,b]=[...pts.values()]; const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    const r=R.sc.getBoundingClientRect(); setZoom(pinch.z*d/pinch.d,false,pinch.cx-r.left,pinch.cy-r.top);}});
+const endPt=e=>{pts.delete(e.pointerId); if(pts.size<2) pinch=null};
+R.sc.addEventListener('pointerup',endPt); R.sc.addEventListener('pointercancel',endPt);
+R.sc.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+window.addEventListener('resize',()=>{ if(R.el.classList.contains('open')) fit(); });
+
+/* ---------- index ---------- */
+let filt='All';
+function buildIndex(){
+  const chips=$('#chips'); chips.innerHTML='';
+  ['All',...REGIONS].forEach(r=>{const b=document.createElement('button');b.className='chip'+(r===filt?' on':'');b.textContent=r;
+    b.onclick=()=>{filt=r;buildIndex()};chips.appendChild(b)});
+  const g=$('#grid'); g.innerHTML='';
+  REGIONS.filter(r=>filt==='All'||r===filt).forEach(r=>{
+    const h=document.createElement('div'); h.className='region'; h.textContent=r; g.appendChild(h);
+    const t=document.createElement('div'); t.className='tiles'; g.appendChild(t);
+    PAPERS.forEach((p,i)=>{ if(p.r!==r) return;
+      const b=document.createElement('button'); b.className='tile'+(i===cur?' cur':'');
+      b.innerHTML=`<div class="th"><img alt="" loading="lazy"></div><b>${p.n}</b><i>${p.c}</i>`;
+      const img=b.querySelector('img');
+      const c=found[i];
+      if(c){ img.src=srcURL(c.s,c.dt,'thumb'); img.onload=()=>img.classList.add('on'); img.onerror=()=>{img.src=slides[i].querySelector('img').src} }
+      else loadBest(p,'thumb',img,()=>{});
+      b.onclick=()=>{closeIndex(); go(i,false); setCur(i)};
+      t.appendChild(b);
+    });
+  });
+  $('#idxSub').textContent=`${PAPERS.length} papers · ${new Set(PAPERS.map(p=>p.c)).size} countries`;
+}
+function openIndex(){buildIndex(); $('#index').classList.add('open');
+  const c=$('#grid .tile.cur'); if(c) c.scrollIntoView({block:'center'})}
+function closeIndex(){$('#index').classList.remove('open')}
+$('#indexBtn').onclick=openIndex; $('#idxClose').onclick=closeIndex;
+$('#infoBtn').onclick=()=>$('#about').classList.add('open');
+$('#aboutClose').onclick=()=>$('#about').classList.remove('open');
+$('#about').onclick=e=>{if(e.target.id==='about')$('#about').classList.remove('open')};
+
+/* ---------- start ---------- */
+$('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+setInterval(()=>{ $('#cClock').textContent=`${localClock(PAPERS[cur].tz)} in ${PAPERS[cur].city}` },30000);
+requestAnimationFrame(()=>{ go(cur,false); setCur(cur); caption(); });
+if(!store.get('hinted',false)){ setTimeout(()=>$('#hint').classList.add('show'),700); setTimeout(()=>$('#hint').classList.remove('show'),3600); store.set('hinted',true); }
+</script>
+</body>
+</html>
