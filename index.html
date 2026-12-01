@@ -111,6 +111,7 @@ header{position:fixed;inset:0 0 auto 0;height:calc(var(--top) + env(safe-area-in
 .tile .th{aspect-ratio:3/4;background:var(--ink3);border-radius:2px;overflow:hidden;position:relative;box-shadow:0 8px 18px -10px #000}
 .tile .th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;opacity:0;transition:opacity .3s}
 .tile .th img.on{opacity:1}
+.tile .hd{position:absolute;top:6px;right:6px;font-family:var(--sans);font-size:9.5px;font-weight:600;letter-spacing:.12em;background:rgba(18,16,14,.85);color:var(--brass);border:1px solid var(--line);border-radius:4px;padding:2px 5px}
 .tile.cur .th{outline:2px solid var(--brass);outline-offset:3px}
 .tile b{font-family:var(--display);font-weight:600;font-size:15px;line-height:1.15}
 .tile i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:-4px}
@@ -193,6 +194,8 @@ header{position:fixed;inset:0 0 auto 0;height:calc(var(--top) + env(safe-area-in
     <p>One newspaper of record per country, displayed live from the sites that publish the images. Nothing is copied or stored here; each front page loads straight from its source, and the newest available edition is shown.</p>
     <div class="k">How to use it</div>
     <p>Swipe, or tap the left and right edges, to turn the page. Tap a front page to read it up close; double-tap or use + and − to zoom, and drag to move around. The grid button opens the whole rack. Arrow keys work on a keyboard.</p>
+    <div class="k">Order</div>
+    <p>Each day the rack is rearranged so the sharpest front pages come first: Freedom Forum's high-resolution scans, then Kiosko's standard images. Within each group papers keep their regional order. The rack starts from the first paper each new day.</p>
     <div class="k">Editions</div>
     <p>Each paper is looked up by its own local date first, so European and Asian papers often show tomorrow's edition by your evening. If a paper hasn't posted yet, the most recent edition from the past three days appears and is marked in red.</p>
     <div class="k">Sources</div>
@@ -328,14 +331,35 @@ function edLabel(c){
   return {t: c.back===0?`Today · ${day}`: c.back===1?`Yesterday · ${day}`:day, old:c.back>0};
 }
 
-/* ---------- build rack ---------- */
-const rack=$('#rack'); const found=new Array(PAPERS.length).fill(undefined);
-PAPERS.forEach((p,i)=>{
-  const s=document.createElement('section'); s.className='slide'; s.dataset.i=i;
-  s.innerHTML=`<div class="sheet"><div class="placeholder"><div class="spin"></div><div class="n">${p.n}</div>${p.city}</div><img alt="Front page of ${p.n}" draggable="false"></div>`;
-  rack.appendChild(s);
-});
-const slides=[...rack.children];
+/* ---------- build rack (ordered sharpest first) ---------- */
+const TIER=c=>!c?0:c.s.startsWith('ff:')?3:c.s.startsWith('ky:')?2:1;
+const TIERNAME={3:'High resolution',2:'Standard resolution',1:'Low resolution',0:'Not posted'};
+const rack=$('#rack'); let found=[]; let slides=[];
+function buildRack(){
+  rack.innerHTML='';
+  PAPERS.forEach((p,i)=>{
+    const s=document.createElement('section'); s.className='slide'; s.dataset.i=i;
+    s.innerHTML=`<div class="sheet"><div class="placeholder"><div class="spin"></div><div class="n">${p.n}</div>${p.city}</div><img alt="Front page of ${p.n}" draggable="false"></div>`;
+    rack.appendChild(s);
+  });
+  slides=[...rack.children]; found=new Array(PAPERS.length).fill(undefined);
+}
+/* find which edition each paper will show (cheap thumbnails), then sort: sharpest first */
+function arrange(done){
+  const today=new Date().toLocaleDateString('en-CA');
+  let left=PAPERS.length; const pick=new Array(PAPERS.length);
+  const timer=setTimeout(finish,9000);
+  function finish(){
+    if(finish.done) return; finish.done=true; clearTimeout(timer);
+    const idx=PAPERS.map((p,i)=>i);
+    idx.sort((a,b)=>(TIER(pick[b])-TIER(pick[a]))||(a-b));
+    const sorted=idx.map(i=>Object.assign(PAPERS[i],{tier:TIER(pick[i])}));
+    PAPERS.length=0; PAPERS.push(...sorted);
+    if(store.get('day','')!==today){ store.set('day',today); store.set('cur',0); cur=0; }
+    done();
+  }
+  PAPERS.forEach((p,i)=>loadBest(p,'thumb',new Image(),c=>{ pick[i]=c; if(--left===0) finish(); }));
+}
 function ensure(i){
   if(i<0||i>=PAPERS.length||found[i]!==undefined) return;
   found[i]=null;
@@ -369,7 +393,7 @@ function caption(){
   else {edEl.textContent=e.t;edEl.className='ed'+(e.old?' old':'')}
   $('#cName').textContent=p.n;
   $('#cCount').textContent=`${cur+1} / ${PAPERS.length}`;
-  $('#cDesc').innerHTML=`${p.d} <em>· ${p.lang} · since ${p.y}${c?` · via ${srcName(c.s)}`:''}</em>`;
+  $('#cDesc').innerHTML=`${p.d} <em>· ${p.lang} · since ${p.y}${c?` · ${TIERNAME[TIER(c)].toLowerCase()} via ${srcName(c.s)}`:''}</em>`;
   $('#prog').style.width=((cur+1)/PAPERS.length*100)+'%';
 }
 let raf;
@@ -459,7 +483,7 @@ function buildIndex(){
     const t=document.createElement('div'); t.className='tiles'; g.appendChild(t);
     PAPERS.forEach((p,i)=>{ if(p.r!==r) return;
       const b=document.createElement('button'); b.className='tile'+(i===cur?' cur':'');
-      b.innerHTML=`<div class="th"><img alt="" loading="lazy"></div><b>${p.n}</b><i>${p.c}</i>`;
+      b.innerHTML=`<div class="th"><img alt="" loading="lazy">${p.tier===3?'<span class="hd">HD</span>':''}</div><b>${p.n}</b><i>${p.c}</i>`;
       const img=b.querySelector('img');
       const c=found[i];
       if(c){ img.src=srcURL(c.s,c.dt,'thumb'); img.onload=()=>img.classList.add('on'); img.onerror=()=>{img.src=slides[i].querySelector('img').src} }
@@ -481,7 +505,9 @@ $('#about').onclick=e=>{if(e.target.id==='about')$('#about').classList.remove('o
 /* ---------- start ---------- */
 $('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
 setInterval(()=>{ $('#cClock').textContent=`${localClock(PAPERS[cur].tz)} in ${PAPERS[cur].city}` },30000);
-requestAnimationFrame(()=>{ go(cur,false); setCur(cur); caption(); });
+$('#cName').textContent='Arranging today\u2019s rack\u2026';
+arrange(()=>{ buildRack(); cur=Math.min(store.get('cur',0),PAPERS.length-1);
+  requestAnimationFrame(()=>{ go(cur,false); $('#cName').textContent=''; setCur(cur); caption(); }); });
 if(!store.get('hinted',false)){ setTimeout(()=>$('#hint').classList.add('show'),700); setTimeout(()=>$('#hint').classList.remove('show'),3600); store.set('hinted',true); }
 </script>
 </body>
